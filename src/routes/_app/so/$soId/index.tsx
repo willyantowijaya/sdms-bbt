@@ -39,6 +39,11 @@ function SODetail() {
   const q = soQuantities(so, db.suratJalan)
   const pctDelivered = Math.min(100, (q.delivered / so.quantity) * 100)
   const pctCommitted = Math.min(100, (q.committed / so.quantity) * 100)
+  const commercialDpp = so.quantity * (so.unitPrice ?? 0)
+  const commercialPpn = commercialDpp * (so.ppnRate ?? 0) / 100
+  const commercialPph22 = commercialDpp * (so.pph22Rate ?? 0) / 100
+  const commercialPbbkb = commercialDpp * (so.pbbkbRate ?? 0) / 100
+  const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(n)
   const canSubmit = canEditSO(user, so)
   const canReview = can(user, 'so.approve') && so.status === 'submitted' && (so.createdBy !== user?.id || user?.role === 'admin')
   const canIssue = can(user, 'sj.create') && so.status === 'approved' && q.remaining > 0
@@ -238,6 +243,18 @@ function SODetail() {
         </div>
 
         <div className="space-y-5">
+          <Panel title="Informasi komersial & perpajakan">
+            <dl className="grid grid-cols-2 gap-4">
+              <KV label="No. PO pelanggan" className="col-span-2">{so.poNumber || '—'}</KV>
+              <KV label="Harga jual / liter">{money(so.unitPrice ?? 0)}</KV>
+              <KV label="DPP">{money(commercialDpp)}</KV>
+              <KV label={`PPN (${so.ppnRate ?? 0}%)`}>{money(commercialPpn)}</KV>
+              <KV label={`PBBKB (${so.pbbkbRate ?? 0}%)`}>{money(commercialPbbkb)}</KV>
+              <KV label={`PPh 22 (${so.pph22Rate ?? 0}%)`}>{money(commercialPph22)}</KV>
+              <KV label="Nilai sebelum perlakuan PPh 22" className="col-span-2"><strong>{money(commercialDpp + commercialPpn + commercialPbbkb)}</strong></KV>
+            </dl>
+            <p className="mt-3 text-xs text-muted-foreground">PPh 22 ditampilkan terpisah. Dasar pengenaan dan perlakuan pajak harus dikonfirmasi Accounting sesuai ketentuan transaksi.</p>
+          </Panel>
           <Panel title="Detail order">
             <dl className="grid grid-cols-2 gap-4">
               <KV label="Cabang">{L.branch(so.branchId)?.name}</KV>
