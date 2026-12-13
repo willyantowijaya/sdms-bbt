@@ -29,12 +29,24 @@ export function SOForm({
     deliveryAddress: initial?.deliveryAddress ?? '',
     deliveryNotes: initial?.deliveryNotes ?? '',
     notes: initial?.notes ?? '',
+    poNumber: initial?.poNumber ?? '',
+    unitPrice: initial?.unitPrice != null ? String(initial.unitPrice) : '',
+    ppnRate: initial?.ppnRate != null ? String(initial.ppnRate) : '0',
+    pph22Rate: initial?.pph22Rate != null ? String(initial.pph22Rate) : '0',
+    pbbkbRate: initial?.pbbkbRate != null ? String(initial.pbbkbRate) : '0',
   })
   const [errors, setErrors] = React.useState<Errors>({})
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setV((p) => ({ ...p, [k]: e.target.value }))
 
-  const toInput = (): SOInput => ({ ...v, quantity: parseNumberInput(v.quantity) })
+  const toInput = (): SOInput => ({
+    ...v,
+    quantity: parseNumberInput(v.quantity),
+    unitPrice: v.unitPrice.trim() ? parseNumberInput(v.unitPrice) : 0,
+    ppnRate: parseNumberInput(v.ppnRate) || 0,
+    pph22Rate: parseNumberInput(v.pph22Rate) || 0,
+    pbbkbRate: parseNumberInput(v.pbbkbRate) || 0,
+  })
 
   const handle = (submit: boolean) => (e?: React.FormEvent) => {
     e?.preventDefault()
@@ -117,6 +129,46 @@ export function SOForm({
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">L</span>
             </div>
           </Field>
+        </div>
+      </Panel>
+
+      <Panel title="Informasi komersial & perpajakan">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="No. PO pelanggan" htmlFor="so-poNumber" hint="Nomor Purchase Order dari pelanggan">
+            <TextInput id="so-poNumber" value={v.poNumber} onChange={set('poNumber')} placeholder="Contoh: PO/2026/001" />
+          </Field>
+          <Field label="Harga jual per liter (Rp)" htmlFor="so-unitPrice" error={err('unitPrice')} hint="Harga dasar sebelum pajak">
+            <TextInput id="so-unitPrice" inputMode="decimal" value={v.unitPrice} onChange={set('unitPrice')} invalid={!!err('unitPrice')} placeholder="0" />
+          </Field>
+          <Field label="PPN (%)" htmlFor="so-ppnRate" error={err('ppnRate')}>
+            <TextInput id="so-ppnRate" inputMode="decimal" value={v.ppnRate} onChange={set('ppnRate')} invalid={!!err('ppnRate')} />
+          </Field>
+          <Field label="PPh Pasal 22 (%)" htmlFor="so-pph22Rate" error={err('pph22Rate')}>
+            <TextInput id="so-pph22Rate" inputMode="decimal" value={v.pph22Rate} onChange={set('pph22Rate')} invalid={!!err('pph22Rate')} />
+          </Field>
+          <Field label="PBBKB (%)" htmlFor="so-pbbkbRate" error={err('pbbkbRate')}>
+            <TextInput id="so-pbbkbRate" inputMode="decimal" value={v.pbbkbRate} onChange={set('pbbkbRate')} invalid={!!err('pbbkbRate')} />
+          </Field>
+        </div>
+        <div className="mt-4 rounded-lg border bg-muted/30 p-3 text-sm">
+          <p className="font-medium">Pratinjau nilai transaksi</p>
+          {(() => {
+            const qty = Number.isFinite(parseNumberInput(v.quantity)) ? parseNumberInput(v.quantity) : 0
+            const price = Number.isFinite(parseNumberInput(v.unitPrice)) ? parseNumberInput(v.unitPrice) : 0
+            const dpp = qty * price
+            const ppn = dpp * (parseNumberInput(v.ppnRate) || 0) / 100
+            const pph = dpp * (parseNumberInput(v.pph22Rate) || 0) / 100
+            const pbbkb = dpp * (parseNumberInput(v.pbbkbRate) || 0) / 100
+            const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(n)
+            return <div className="mt-2 grid gap-1 sm:grid-cols-2">
+              <div className="flex justify-between gap-3"><span>DPP</span><strong>{money(dpp)}</strong></div>
+              <div className="flex justify-between gap-3"><span>PPN</span><strong>{money(ppn)}</strong></div>
+              <div className="flex justify-between gap-3"><span>PBBKB</span><strong>{money(pbbkb)}</strong></div>
+              <div className="flex justify-between gap-3"><span>PPh 22 (terpisah)</span><strong>{money(pph)}</strong></div>
+              <div className="flex justify-between gap-3 border-t pt-2 sm:col-span-2"><span className="font-semibold">Nilai sebelum perlakuan PPh 22</span><strong>{money(dpp + ppn + pbbkb)}</strong></div>
+            </div>
+          })()}
+          <p className="mt-2 text-xs text-muted-foreground">Tarif diisi sesuai ketentuan transaksi. Pratinjau memakai DPP sebagai dasar ilustrasi; dasar pengenaan dan perlakuan PPh 22/PBBKB harus diverifikasi Accounting sebelum menjadi tagihan resmi.</p>
         </div>
       </Panel>
 
