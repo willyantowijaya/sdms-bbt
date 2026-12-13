@@ -123,6 +123,11 @@ export interface SOInput {
   deliveryAddress: string
   deliveryNotes: string
   notes: string
+  poNumber?: string
+  unitPrice?: number
+  ppnRate?: number
+  pph22Rate?: number
+  pbbkbRate?: number
 }
 
 export function validateSOInput(db: DemoDB, input: SOInput): Partial<Record<keyof SOInput, string>> {
@@ -137,6 +142,11 @@ export function validateSOInput(db: DemoDB, input: SOInput): Partial<Record<keyo
   if (!Number.isFinite(input.quantity) || input.quantity <= 0) e.quantity = 'Kuantitas harus lebih dari 0 liter.'
   else if (input.quantity > 100_000_000) e.quantity = 'Kuantitas terlalu besar.'
   if (input.deliveryAddress.trim().length < 5) e.deliveryAddress = 'Alamat pengiriman wajib diisi.'
+  if (input.unitPrice != null && (!Number.isFinite(input.unitPrice) || input.unitPrice < 0)) e.unitPrice = 'Harga jual per liter tidak valid.'
+  for (const key of ['ppnRate', 'pph22Rate', 'pbbkbRate'] as const) {
+    const rate = input[key]
+    if (rate != null && (!Number.isFinite(rate) || rate < 0 || rate > 100)) e[key] = 'Tarif harus antara 0–100%.'
+  }
   return e
 }
 
