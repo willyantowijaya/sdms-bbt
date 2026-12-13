@@ -62,6 +62,12 @@ export interface SalesOrder {
   deliveryAddress: string
   deliveryNotes: string
   notes: string
+  /** Commercial values; rates are percentages and editable per SO. */
+  poNumber?: string
+  unitPrice?: number
+  ppnRate?: number
+  pph22Rate?: number
+  pbbkbRate?: number
   status: SOStatus
   createdBy: string
   createdAt: string // ISO
